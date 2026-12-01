@@ -38,7 +38,7 @@
     "react-dom": "19.0.5",
     "react-instantsearch": "^7.46.0",
     "react-markdown": "^10.1.0",
-    "rehype-sanitize": "^6.0.0",
+    "rehype-sanitize": "6.0.0",
     "remark-gfm": "^4.0.1",
     "server-only": "^0.0.1",
     "tailwindcss-radix": "^2.8.0"
