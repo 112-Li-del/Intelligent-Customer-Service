@@ -1,5 +1,6 @@
 import { Sparkles, XMark } from "@medusajs/icons"
 import type { AiChatProduct } from "@lib/util/ai-chat-events"
+import ShinyText from "@modules/common/components/shiny-text"
 import {
   useEffect,
   useLayoutEffect,
@@ -177,12 +178,12 @@ export default function ChatShell({
               {copy.title}
             </h2>
             <p className="truncate text-xs text-stone-600">
-              {productContext?.name ?? copy.catalog}
+              {productContext?.name ?? <ShinyText>{copy.catalog}</ShinyText>}
             </p>
           </div>
           {isLive && (
             <span className="text-xs font-medium text-green-800">
-              {copy.live}
+              <ShinyText className="[--shine-base:#166534]">{copy.live}</ShinyText>
             </span>
           )}
           <button

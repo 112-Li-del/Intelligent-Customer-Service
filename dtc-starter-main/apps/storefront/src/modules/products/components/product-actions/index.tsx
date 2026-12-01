@@ -15,6 +15,7 @@ import {
   TruckFast,
 } from "@medusajs/icons"
 import Divider from "@modules/common/components/divider"
+import ClickSpark from "@modules/common/components/click-spark"
 import { Button } from "@modules/common/components/ui"
 import OptionSelect from "@modules/products/components/product-actions/option-select"
 import { isEqual } from "lodash"
@@ -289,20 +290,22 @@ export default function ProductActions({
           )}
 
           <div className="flex flex-col gap-y-2.5">
-            <Button
-              type="submit"
-              disabled={!canSubmit}
-              variant="primary"
-              className="h-11 w-full !rounded-full !border !border-[#F2C200] !bg-brand-yellow !text-sm !font-semibold !text-brand-ink shadow-sm hover:!bg-brand-yellow-hover"
-              isLoading={isAdding}
-              data-testid="add-product-button"
-            >
-              {!selectedVariant
-                ? "请选择规格"
-                : !inStock || !isValidVariant
-                ? "暂时缺货"
-                : "加入购物车"}
-            </Button>
+            <ClickSpark>
+              <Button
+                type="submit"
+                disabled={!canSubmit}
+                variant="primary"
+                className="h-11 w-full !rounded-full !border !border-[#F2C200] !bg-brand-yellow !text-sm !font-semibold !text-brand-ink shadow-sm hover:!bg-brand-yellow-hover"
+                isLoading={isAdding}
+                data-testid="add-product-button"
+              >
+                {!selectedVariant
+                  ? "请选择规格"
+                  : !inStock || !isValidVariant
+                  ? "暂时缺货"
+                  : "加入购物车"}
+              </Button>
+            </ClickSpark>
             <Button
               type="button"
               onClick={handleBuyNow}

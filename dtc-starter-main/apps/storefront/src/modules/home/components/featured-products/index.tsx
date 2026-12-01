@@ -1,6 +1,7 @@
 import { listProducts } from "@lib/data/products"
 import { getProductPrice } from "@lib/util/get-product-price"
 import { HttpTypes } from "@medusajs/types"
+import ShinyText from "@modules/common/components/shiny-text"
 import DiscoveryCards from "@modules/home/components/discovery-cards"
 import ProductRail from "@modules/home/components/featured-products/product-rail"
 import Hero from "@modules/home/components/hero"
@@ -62,7 +63,14 @@ export default async function FeaturedProducts({
         />
         <ProductRail
           id="ai-products"
-          title="AI 为你精选"
+          title={
+            <>
+              <span className="inline-flex rounded bg-brand-orange/25 px-1.5 py-0.5 align-middle font-sans text-sm font-extrabold text-[#763d08]">
+                <ShinyText className="[--shine-base:#763d08]">AI</ShinyText>
+              </span>
+              {" 为你精选"}
+            </>
+          }
           description="浏览商城精选，或向 AI 导购咨询搭配与尺码"
           products={featuredProducts}
           region={region}

@@ -10,6 +10,37 @@
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='grain'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.78' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Cpath fill='%23fff' filter='url(%23grain)' d='M0 0h160v160H0z'/%3E%3C/svg%3E");
 }
 
+.orb {
+  position: absolute;
+  inset: -10% -6% auto auto;
+  width: clamp(280px, 58vw, 720px);
+  aspect-ratio: 1;
+  opacity: 0.75;
+  background:
+    radial-gradient(circle at 58% 40%, rgba(254, 189, 105, 0.24), transparent 42%),
+    radial-gradient(circle at 45% 51%, rgba(154, 159, 244, 0.36), transparent 64%);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .orb {
+    animation: orb-drift 6s ease-in-out infinite alternate;
+  }
+
+  .titleGlyph {
+    animation: title-resolve 340ms cubic-bezier(0.22, 0.61, 0.36, 1) both;
+  }
+}
+
+@keyframes orb-drift {
+  from { transform: translate3d(0, 0, 0) scale(0.95); }
+  to { transform: translate3d(-8%, 9%, 0) scale(1.08); }
+}
+
+@keyframes title-resolve {
+  from { opacity: 0.72; filter: blur(4px); transform: translateY(4px); }
+  to { opacity: 1; filter: blur(0); transform: translateY(0); }
+}
+
 .entering,
 .leaving {
   --slide-offset: 100%;

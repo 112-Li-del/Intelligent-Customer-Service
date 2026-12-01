@@ -9,9 +9,11 @@ const AssistantReply = dynamic(() => import("./assistant-reply"))
 function AssistantMessage({
   message,
   storageKey,
+  animate,
 }: {
   message: AiMessage
   storageKey: string
+  animate: boolean
 }) {
   return (
     <>
@@ -19,7 +21,7 @@ function AssistantMessage({
         content={message.content}
         products={message.productLinks ?? message.products}
       />
-      <ProductCarousel products={message.products} />
+      <ProductCarousel products={message.products} animate={animate} />
       <SourcesPanel sources={message.sources} />
       <MessageActions storageKey={storageKey} message={message} />
     </>

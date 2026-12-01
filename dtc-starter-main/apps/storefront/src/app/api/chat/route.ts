@@ -23,10 +23,29 @@ const SYSTEM_PROMPT = [
   "只回答最后一条问题，用历史记录理解指代。追问一个尺码时只给该尺码，未问配送时不展开配送细节。",
   "resolvedProductNames 是商城匹配到的商品全称。简称匹配时直接用全称作答，不把简称解释成标准版。此前的用户问题只用于理解指代，不需要再次回答。",
   "逐项回答本轮问题。服务端将附上实时结果，结合这些结果分析性价比和使用场景，不重复报价单。只有实时结果已完整回答全部问题时只输出 [ANSWERED]。订单状态需用户查看我的订单。缺少某项依据只说明该项，继续回答其余各项。",
+  "询问版本价格时，回答必须包含实时结果逐项列出的版本、容量及价格，不得用全款价格区间代替。指定配置的库存和价格仅适用于对应配置。",
+  "仅有屏幕尺寸时不要推断单手握持或便携性。仅有电池容量时只比较容量，实际续航还受屏幕、芯片及使用场景影响。",
+  "移动电源兼容性要列出双方已核实的参数。手机充电上限未收录时明确说明。说明能否应急补电，以及受供电端输出上限限制无法达到哪些更高功率。实际快充需要协议匹配，建议使用原装或认证线材。",
+  "卫星通话、包装赠品等信息缺少明确记录时逐项说明暂未查到。",
   "尺码表中的推荐身高和体重是选码参考，胸围等成衣尺寸不要当作人体尺寸。按同一尺码行引用参数，不保证实际合身。",
 ].join("\n")
 
 type ChatTurn = { role: "user" | "assistant"; content: string }
+
+function missingShippingTimes(query: string, reply: string, evidence: { document: string; section: string; content: string }[]) {
+  const outboundQuery = query.replace(/(?:退货|退换货|退换|退回|寄回|退件)(?:的)?运费/g, "")
+  if (!/运费|配送|发货|包邮|邮寄|寄到|多久(?:到货|送到)/.test(outboundQuery)) return []
+  const normalize = (s: string) => s.replace(/[\s*]/g, "").replace(/[–—~～至到]/g, "-")
+  const clauses = normalize(reply).split(/[。；，、,;\n]/)
+  const timingLines = evidence.filter(e => e.document.startsWith("policies/") && e.section === "配送")
+    .flatMap(e => e.content.split("\n")).map(line => line.replace(/^[-*]\s+/, "").trim())
+    .filter(line => /(?:处理|运输)时效/.test(line))
+  return timingLines.filter(line => {
+    const windows = Array.from(normalize(line).matchAll(/(处理|运输)[^\d，。；]*?(\d+(?:-\d+)?天)/g))
+    return !windows.length || windows.some(([, stage, duration]) =>
+      !clauses.some(clause => clause.includes(stage) && clause.includes(duration)))
+  })
+}
 
 function parseHistory(value: unknown): ChatTurn[] {
   if (!Array.isArray(value)) return []
@@ -109,6 +128,40 @@ function liveReply(products: Product[], query: string, currency: string, price: 
     const matches = selectVariants(query, all)
     const variants = selected && matches.length === all.length && !/各|所有|全部|分别|哪些/.test(query)
       ? [selected] : matches
+    // Storage configurations are sold in several colors. Preserve each SKU's
+    // regional quote and availability while displaying the configuration once.
+    const groups = new Map<string, { ram: number; disk: number; rows: typeof variants }>()
+    for (const variant of matches) {
+      const values = (variant.options ?? []).map(o => o.value)
+      const storage = values.find(v => /\d+GB\s*\+\s*\d+[GT]B/i.test(v))
+      const parts = storage?.match(/(\d+)GB\s*\+\s*(\d+)([GT])B/i)
+      if (!parts || !storage) continue
+      const edition = values.find(v => /版$/.test(v))
+      const label = [edition, storage].filter(Boolean).join(" ")
+      const group = groups.get(label) ?? { ram: Number(parts[1]), disk: Number(parts[2]) * (parts[3].toUpperCase() === "T" ? 1024 : 1), rows: [] }
+      group.rows.push(variant)
+      groups.set(label, group)
+    }
+    const extreme = /最低配|最高配/.test(query)
+    const configQuestion = extreme || /版本|配置|存储|内存|各|分别|\d+\s*[GT]B?/i.test(query)
+    if (groups.size && (configQuestion || variants.length > 6) &&
+        Array.from(groups.values()).reduce((sum, group) => sum + group.rows.length, 0) === matches.length) {
+      const ordered = Array.from(groups.entries()).sort(([, a], [, b]) => a.disk - b.disk || a.ram - b.ram)
+      const target = ordered[/最高配/.test(query) ? ordered.length - 1 : 0][1]
+      const relevant = ordered.filter(([, group]) => !extreme || (target.disk === group.disk && target.ram === group.ram))
+      const lines = relevant.map(([label, { rows }]) => {
+        const quotes = rows.map(v => variantPrice(v, currency))
+        const samePrice = quotes.every(q => q === quotes[0])
+        const details = rows.map((v, index) => {
+          const color = v.options?.map(o => o.value).filter(value => !label.includes(value)).join(" ") || v.title
+          return [color, !samePrice && (quotes[index] ?? "价格待确认"), stock && availability(v)].filter(Boolean).join(" ")
+        })
+        const priced = rows.filter((_, i) => quotes[i]).sort((a, b) => a.calculated_price!.calculated_amount! - b.calculated_price!.calculated_amount!)
+        const quote = samePrice ? quotes[0] : priced.length ? variantPrice(priced[0], currency) + " 起" : null
+        return ["- " + label, quote ?? "本地区价格待确认", (stock || !samePrice) && details.join("、")].filter(Boolean).join(" · ")
+      })
+      return [product.title, ...lines].join("\n")
+    }
     const lines = variants.map((variant) => [
       variant.title,
       price ? variantPrice(variant, currency) ?? `当前地区暂无可确认的 ${currency.toUpperCase()} 报价` : null,
@@ -163,8 +216,17 @@ export async function POST(request: Request) {
     const live = price || stock ? liveReply(products, query, currency, price, stock, products.length === 1 && products[0].handle === pageHandle ? body.selectedVariantId : undefined) : ""
     const graphAnchor = graphNode && (graphNode.startsWith("scene:") || products.some(({ handle }) => handle === graphNode))
     const purchased = new Set(Array.isArray(body.purchasedHandles) ? body.purchasedHandles.slice(0, 30) : [])
-    const relations = recommendation && region && graphAnchor
-      ? (await findRelations(graphNode).catch(() => [])).filter(({ target_handle }) => !purchased.has(target_handle)) : []
+    const anchors = recommendation ? Array.from(new Set([
+      ...(graphAnchor && graphNode ? [graphNode] : []),
+      ...(intent.scene ? [intent.scene] : []),
+    ])) : []
+    const candidatesByAnchor = await Promise.all(anchors.map(node => findRelations(node).catch(() => [])))
+    const seen = new Set([...Array.from(purchased), ...handles])
+    const relations = candidatesByAnchor.flat().filter(({ target_handle }) => {
+      if (seen.has(target_handle)) return false
+      seen.add(target_handle)
+      return true
+    })
     const targets = relations.length
       ? await loadProduct(region, relations.map(({ target_handle }) => target_handle)).catch(() => []) : []
     const budgetMatch = query.match(/(?:预算(?:是|为|在)?\s*|不超过\s*)(\d+(?:\.\d+)?)/) ?? query.match(/(\d+(?:\.\d+)?)\s*元(?:以内|以下)/)
@@ -255,7 +317,10 @@ export async function POST(request: Request) {
       notices.push("暂未查到这个商品或场景有已确认可下单的搭配。")
     }
 
+    const policyExcerpts = ranked.filter(chunk => chunk.document_path.startsWith("policies/"))
+      .map(chunk => chunk.content.split("\n\n").slice(1).join("\n").trim())
     const partialReply = (reason: string) => sendReply([
+      ...policyExcerpts,
       ...notices, reason, ...products.map(p => {
         const relevant = productFacts(p).specs.filter(([label]) => query.includes(label))
         return relevant.length ? [p.title, ...relevant.map(([k,v]) => k + "：" + v)].join("\n") : ""
@@ -302,7 +367,10 @@ export async function POST(request: Request) {
         ? /退|换/.test(section) ? "/cn/returns" : /配送/.test(section) ? "/cn/shipping" : undefined : undefined
       return [{ title: section || "商城政策", type: "policy", url, snippet: snippet.slice(0, 180) }]
     })
-    return sendReply([...notices, content.trim() === "[ANSWERED]" ? (directReply || notices.length ? "" : "现有资料不足以确认这个问题。") : content.trim()].filter(Boolean).join("\n"), false, references)
+    const summary = content.trim() === "[ANSWERED]" ? "" : content.trim()
+    const timing = missingShippingTimes(query, summary, evidence)
+    const answer = summary || (directReply || notices.length || timing.length ? "" : "现有资料不足以确认这个问题。")
+    return sendReply([...notices, ...timing, answer].filter(Boolean).join("\n"), false, references)
   } catch {
     return Response.json({ code: "AI_UNAVAILABLE" }, { status: 502 })
   }

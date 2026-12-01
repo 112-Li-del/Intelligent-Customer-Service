@@ -3,6 +3,9 @@
 import { ChevronLeft, ChevronRight, Sparkles } from "@medusajs/icons"
 import AiChatTrigger from "@modules/ai-chat/components/ai-chat-trigger"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
+import PointerMotion from "@modules/common/components/pointer-motion"
+import ShinyText from "@modules/common/components/shiny-text"
+import StarBorder from "@modules/common/components/star-border"
 import Image from "next/image"
 import { useEffect, useState } from "react"
 import styles from "./carousel.module.css"
@@ -77,6 +80,7 @@ const HeroSlide = ({
         className={`${styles.atmosphere} pointer-events-none absolute inset-0`}
         aria-hidden="true"
       >
+        {slide.query && <div className={styles.orb} />}
         <div className="absolute -right-20 -top-40 h-[520px] w-[520px] rounded-full border border-white/20" />
         <div className="absolute -right-4 -top-24 h-[380px] w-[380px] rounded-full border border-white/20" />
         <svg viewBox="0 0 180 180" fill="none" className="absolute -bottom-14 left-[16%] h-[180px] w-[180px] text-white/10">
@@ -88,30 +92,44 @@ const HeroSlide = ({
         <div className="relative z-10 max-w-2xl">
           <p className="mb-4 flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.18em] text-brand-orange small:text-sm">
             <span className="h-px w-9 bg-gradient-to-r from-brand-orange to-transparent" />
-            {slide.eyebrow}
+            {slide.query ? (
+              <ShinyText className="[--shine-base:#febd69] [--shine-highlight:#fff1d8]">
+                {slide.eyebrow}
+              </ShinyText>
+            ) : slide.eyebrow}
           </p>
-          <h1 className="whitespace-pre-line font-serif text-3xl font-bold leading-[1.1] tracking-[-0.02em] small:text-5xl xl:text-6xl">
-            {slide.title}
+          <h1 aria-label={slide.title} className="font-serif text-3xl font-bold leading-[1.1] tracking-[-0.02em] small:text-5xl xl:text-6xl">
+            {slide.title.split("\n").map((line, lineIndex) => (
+              <span key={line} aria-hidden="true" className="block">
+                {Array.from(line, (glyph, index) => (
+                  <span
+                    key={index}
+                    className={`inline-block ${isLeaving ? "" : styles.titleGlyph}`}
+                    style={{ animationDelay: `${lineIndex * 95 + index * 22}ms` }}
+                  >
+                    {glyph}
+                  </span>
+                ))}
+              </span>
+            ))}
           </h1>
           <p className="mt-5 max-w-xl text-sm leading-7 text-white/80 small:text-base">
             {slide.description}
           </p>
           <div className="mt-7 flex flex-wrap items-center gap-4">
-            {slide.href ? (
-              <LocalizedClientLink
-                href={slide.href}
-                className="hero-cta"
-              >
-                {slide.cta}
-              </LocalizedClientLink>
-            ) : (
-              <AiChatTrigger
-                query={slide.query}
-                className="hero-cta"
-              >
-                {slide.cta}
-              </AiChatTrigger>
-            )}
+            <PointerMotion effect="magnet">
+              {slide.href ? (
+                <LocalizedClientLink href={slide.href} className="hero-cta inline-flex">
+                  {slide.cta}
+                </LocalizedClientLink>
+              ) : (
+                <StarBorder className="relative inline-flex rounded-full" color="#fff1d8">
+                  <AiChatTrigger query={slide.query} className="hero-cta">
+                    {slide.cta}
+                  </AiChatTrigger>
+                </StarBorder>
+              )}
+            </PointerMotion>
             <AiChatTrigger className="rounded-full border border-white/30 px-5 py-3 text-sm font-medium text-white hover:bg-white/10">
               咨询 AI 客服
             </AiChatTrigger>
@@ -119,24 +137,26 @@ const HeroSlide = ({
         </div>
 
         {product && (
-          <LocalizedClientLink
-            href={`/products/${product.handle}`}
-            className="group z-10 flex w-full min-w-0 items-center gap-3 rounded-2xl border border-white/25 bg-white/15 p-2 shadow-card backdrop-blur-md transition-colors hover:bg-white/[0.22] small:w-[220px] small:shrink-0 small:flex-col small:items-stretch small:p-3 xl:w-[300px]"
-          >
-            <div className="relative aspect-square w-[72px] shrink-0 overflow-hidden rounded-lg bg-[#FAF7F1] small:aspect-[4/3] small:w-full">
-              <Image src={product.image} alt="" fill loading="eager" sizes="(max-width: 1023px) 72px, 280px" className="scale-125 object-contain transition-transform motion-safe:group-hover:scale-[1.32]" />
-            </div>
-            <div className="min-w-0 small:px-1">
-              <p className="mb-1 flex items-center gap-1 text-xs font-semibold text-brand-orange">
-                <Sparkles className="h-4 w-4 shrink-0" />
-                AI 智能匹配推荐
-              </p>
-              <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
-                <p className="line-clamp-1 text-sm font-semibold">{product.title}</p>
-                {product.price && <span className="rounded bg-brand-yellow px-1.5 text-sm font-bold text-brand-ink">{product.price}</span>}
+          <PointerMotion effect="tilt" className="z-10 w-full min-w-0 small:w-[220px] small:shrink-0 xl:w-[300px]">
+            <LocalizedClientLink
+              href={`/products/${product.handle}`}
+              className="group flex w-full min-w-0 items-center gap-3 rounded-2xl border border-white/25 bg-white/15 p-2 shadow-card backdrop-blur-md transition-colors hover:bg-white/[0.22] small:flex-col small:items-stretch small:p-3"
+            >
+              <div className="relative aspect-square w-[72px] shrink-0 overflow-hidden rounded-lg bg-[#FAF7F1] small:aspect-[4/3] small:w-full">
+                <Image src={product.image} alt="" fill loading="eager" sizes="(max-width: 1023px) 72px, 280px" className="scale-125 object-contain transition-transform motion-safe:group-hover:scale-[1.32]" />
               </div>
-            </div>
-          </LocalizedClientLink>
+              <div className="min-w-0 small:px-1">
+                <p className="mb-1 flex items-center gap-1 text-xs font-semibold text-brand-orange">
+                  <Sparkles className="h-4 w-4 shrink-0" />
+                  AI 智能匹配推荐
+                </p>
+                <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
+                  <p className="line-clamp-1 text-sm font-semibold">{product.title}</p>
+                  {product.price && <span className="rounded bg-brand-yellow px-1.5 text-sm font-bold text-brand-ink">{product.price}</span>}
+                </div>
+              </div>
+            </LocalizedClientLink>
+          </PointerMotion>
         )}
       </div>
     </div>
@@ -185,7 +205,7 @@ const Hero = ({ products }: { products: HeroProduct[] }) => {
 
   return (
     <section
-      className="relative isolate h-[540px] overflow-hidden bg-brand-navy text-white small:h-[460px]"
+      className="relative isolate h-[540px] overflow-clip bg-brand-navy text-white small:h-[460px]"
       aria-roledescription="轮播图"
       aria-label="来财商城精选活动"
       onPointerEnter={(event) => {

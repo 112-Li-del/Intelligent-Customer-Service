@@ -116,7 +116,7 @@ export async function searchKnowledge({
     with eligible as not materialized (
       select chunk.* from laicai_knowledge.chunks chunk
       where region_code = $1 and locale = 'zh-CN'
-        and (case when $2::boolean then product_id is null
+        and (case when $2::boolean then product_id is null and document_path like 'policies/%'
                   when $3::text is not null then product_id = $3
                   else product_id is not null end)
         and (size is null or size = any($8::text[]))
@@ -149,7 +149,7 @@ export async function searchKnowledge({
     )
     select eligible.id, product_id, product_handle, document_path, section, content
     from eligible left join fused using (id)
-    where fused.id is not null
+    where $2::boolean or fused.id is not null
        or (($2::boolean or $3::text is not null) and not exists (select 1 from fused))
     order by score desc nulls last, id limit 10
   `, [

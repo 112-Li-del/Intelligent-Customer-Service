@@ -1,4 +1,5 @@
 import { ArrowRight, Trash, Tag } from "@medusajs/icons"
+import ClickSpark from "@modules/common/components/click-spark"
 import { useLayoutEffect, useRef, useState } from "react"
 import type { AiChatProduct } from "@lib/util/ai-chat-events"
 import { copy } from "./chat-copy"
@@ -130,14 +131,16 @@ export default function ChatInput({
           }}
           className="max-h-28 min-h-9 min-w-0 flex-1 resize-none border-0 bg-transparent px-1 py-2 text-base leading-5 placeholder:text-stone-500 focus:ring-0"
         />
-        <button
-          type="submit"
-          aria-label={copy.send}
-          disabled={!input.trim() || isLoading}
-          className="grid h-9 w-9 place-items-center rounded-full bg-brand-yellow text-brand-navy disabled:bg-stone-200 disabled:text-stone-600"
-        >
-          <ArrowRight />
-        </button>
+        <ClickSpark>
+          <button
+            type="submit"
+            aria-label={copy.send}
+            disabled={!input.trim() || isLoading}
+            className="grid h-9 w-9 place-items-center rounded-full bg-brand-yellow text-brand-navy disabled:bg-stone-200 disabled:text-stone-600"
+          >
+            <ArrowRight />
+          </button>
+        </ClickSpark>
       </div>
       <p className="mt-1 text-[11px] text-stone-600">{copy.notice}</p>
     </form>

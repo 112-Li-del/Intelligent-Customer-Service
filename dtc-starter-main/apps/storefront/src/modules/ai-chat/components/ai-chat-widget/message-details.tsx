@@ -1,5 +1,6 @@
 import { ThumbUp, ThumbDown } from "@medusajs/icons"
 import Link from "next/link"
+import ClickSpark from "@modules/common/components/click-spark"
 import { useEffect, useId, useRef, useState } from "react"
 import { copy } from "./chat-copy"
 import { feedbackStore, type Feedback } from "./feedback"
@@ -97,27 +98,31 @@ export function MessageActions({
   return (
     <div className="mt-2 text-xs text-stone-700">
       <div className="flex flex-wrap items-center gap-1">
-        <button
-          type="button"
-          className="chat-action"
-          aria-pressed={feedback?.vote === "up"}
-          onClick={() => vote("up")}
-        >
-          <ThumbUp aria-hidden />
-          {copy.helpful}
-        </button>
-        <button
-          ref={down}
-          type="button"
-          className="chat-action"
-          aria-pressed={feedback?.vote === "down"}
-          aria-expanded={editing}
-          aria-controls={editing ? reasonId : undefined}
-          onClick={() => vote("down")}
-        >
-          <ThumbDown aria-hidden />
-          {copy.unhelpful}
-        </button>
+        <ClickSpark>
+          <button
+            type="button"
+            className="chat-action"
+            aria-pressed={feedback?.vote === "up"}
+            onClick={() => vote("up")}
+          >
+            <ThumbUp aria-hidden />
+            {copy.helpful}
+          </button>
+        </ClickSpark>
+        <ClickSpark>
+          <button
+            ref={down}
+            type="button"
+            className="chat-action"
+            aria-pressed={feedback?.vote === "down"}
+            aria-expanded={editing}
+            aria-controls={editing ? reasonId : undefined}
+            onClick={() => vote("down")}
+          >
+            <ThumbDown aria-hidden />
+            {copy.unhelpful}
+          </button>
+        </ClickSpark>
         <button
           type="button"
           className="chat-action"

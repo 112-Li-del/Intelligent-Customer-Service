@@ -2,6 +2,7 @@ import assert from "node:assert/strict"
 import test from "node:test"
 import { createRequire } from "node:module"
 import { readFileSync } from "node:fs"
+import { fileURLToPath } from "node:url"
 import { createElement } from "react"
 import { adaptChatResponse } from "../src/modules/ai-chat/response-adapter.ts"
 import { renderToStaticMarkup } from "react-dom/server"
@@ -69,14 +70,14 @@ test("structured metadata retains object and pair formats beyond twelve rows", (
 // Execute the actual Next route with in-memory adapters; no DB, credentials or model requests.
 const source = readFileSync(new URL("../src/app/api/chat/route.ts", import.meta.url), "utf8")
 const compiled = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText
-function isolatedRoute(variants, modelFetch, { extraProducts = [], knowledge = [] } = {}) {
+function isolatedRoute(variants, modelFetch, { extraProducts = [], knowledge = [], relations = {} } = {}) {
   const product = { ...mate, id: "p1", variants, metadata: {preview_details: {specs: {电池:"6800mAh"}}} }
   const modules = {
     "@lib/ai/chat-intent": {resolveChatIntent},
     "@lib/ai/knowledge": {
       loadCatalogNames: async () => [...catalog, ...extraProducts],
-      searchKnowledge: async ({ productId }) => knowledge.filter(({ product_id }) => product_id === productId),
-      findRelations: async () => [],
+      searchKnowledge: async ({ productId, policy }) => knowledge.filter(({ product_id }) => product_id === (policy ? null : productId)),
+      findRelations: async node => relations[node] ?? [],
     },
     "@lib/ai/knowledge-input.mjs": {providerUrl: value => new URL(value)},
     "@lib/data/products": {listProducts: async () => ({response: {products: [product, ...extraProducts]}})},
@@ -104,6 +105,59 @@ test("missing inventory and regional prices never become stock or foreign quotes
   assert.match(reply,/CNY/); assert.match(reply,/\*\*库存暂未查到\*\*/); assert.doesNotMatch(reply,/123|\b有货|\*\*有货\*\*/)
   assert.deepEqual(productLinks, [{ title: mate.title, href: "/cn/products/mate" }])
   assert.equal(products, undefined)
+})
+test("live storage quotes collapse colors and restrict stock to the requested tier", async () => {
+  const variants = ["幻夜黑", "跃影红", "零度白", "亚麻灰"].flatMap((color, i) =>
+    [["12GB+256GB", 5999], ["16GB+1TB", 7999]].map(([value, amount]) => ({
+      title: color + " " + value, options: [{ value: color }, { value }],
+      manage_inventory: true, inventory_quantity: i,
+      calculated_price: { currency_code: "cny", calculated_amount: amount },
+    })))
+  const ask = isolatedRoute(variants, async () => Response.json({ choices: [{message:{content:"[ANSWERED]"}}] }))
+  const all = await ask("Mate90 各版本什么价")
+  assert.equal(all.reply.match(/¥5999/g)?.length, 1)
+  assert.equal(all.reply.match(/¥7999/g)?.length, 1)
+  const low = await ask("Mate90 最低配有现货吗")
+  assert.match(low.reply, /12GB\+256GB.*¥5999.*幻夜黑 暂时缺货.*跃影红 有货/)
+  assert.doesNotMatch(low.reply, /1TB|7999/)
+  const high = await ask("Mate90 最高配还有现货吗")
+  assert.match(high.reply, /16GB\+1TB.*¥7999/)
+  assert.doesNotMatch(high.reply, /256GB|5999/)
+})
+test("scene cards exclude unavailable targets and retain product-specific reasons", async () => {
+  const variant = (amount, quantity) => ({
+    id: String(amount), inventory_quantity: quantity, manage_inventory: true,
+    calculated_price: { currency_code: "cny", calculated_amount: amount },
+  })
+  const stand = { id: "s", handle: "foldable-laptop-stand", title: "折叠支架",
+    variants: [variant(49, 0), variant(79, 3), variant(69, 2)] }
+  const bank = { id: "b", handle: "usb-c-power-bank", title: "移动电源", variants: [variant(129, 0)] }
+  const relation = (target_handle, reason) => ({ target_handle, reason })
+  const ask = isolatedRoute([], async () => Response.json({ choices: [{message:{content:"[ANSWERED]"}}] }), {
+    extraProducts: [stand, bank],
+    relations: {
+      mate: [relation(stand.handle, "商品搭配理由")],
+      "scene:work": [relation(stand.handle, "场景理由"), relation(bank.handle, "已售罄"), relation("hidden", "已下架")],
+    },
+  })
+  const { products, reply } = await ask("我刚买了 Mate 90 Pro Max，出差办公有什么可以搭配买的？")
+  assert.deepEqual(products.map(({ handle, reason, price, variantId }) => ({ handle, reason, price, variantId })), [
+    { handle: stand.handle, reason: "商品搭配理由", price: "¥69 起", variantId: "69" },
+  ])
+  assert.doesNotMatch(reply, /已售罄|已下架|¥49/)
+})
+test("shipping replies retain both time windows from the retrieved policy", async () => {
+  const knowledge = [{ product_id: null, product_handle: null, section: "配送",
+    document_path: "policies/shipping-and-returns-cn.md",
+    content: "商城政策\n\n配送\n\n- 模拟运费 10 元。\n- 预计处理时效 1–2 天，预计运输时效 3–5 天。" }]
+  const query = "寄到北京要运费吗？收到后不想要了几天内能退？"
+  for (const summary of ["模拟运费 10 元。", "处理需要 1–2 天。", "预计处理 1-2 天，运输 3-5 天。"]) {
+    const ask = isolatedRoute([], async () => Response.json({ choices: [{message:{content:summary}}] }), { knowledge })
+    const { reply } = await ask(query)
+    assert.match(reply, /处理[^。]*1[–-]2 天/)
+    assert.match(reply, /运输[^。]*3[–-]5 天/)
+    assert.equal(reply.match(/3[–-]5 天/g).length, 1)
+  }
 })
 test("ambiguous catalog queries link the named choices", async () => {
   const ask = isolatedRoute([], () => assert.fail("clarifications should skip the model"))
@@ -152,7 +206,11 @@ test("compound question still reaches model; timeout explains partial response a
   const {reply,partial} = await ask("Mate90 多少钱，电池容量如何，适合买给长辈吗？")
   assert.equal(partial,true); assert.match(reply,/超时/); assert.match(reply,/5999/); assert.match(reply,/6800mAh/)
 })
-const loadComponent = createJiti(import.meta.url, { jsx: { runtime: "automatic" }, fsCache: false })
+const loadComponent = createJiti(import.meta.url, {
+  jsx: { runtime: "automatic" },
+  fsCache: false,
+  alias: { "@modules": fileURLToPath(new URL("../src/modules", import.meta.url)) },
+})
 test("restores structured chat turns and follow-up context without mixing shoppers or reviving cleared replies", t => {
   const { conversationScope, saveTurn, restoreConversation, clearHistory } = loadComponent("../src/modules/ai-chat/conversation-history.ts")
   const storage = Object.create(null)
@@ -227,6 +285,8 @@ test("product card exposes checkout only for an available variant", () => {
   const modules = {
     "next/navigation": {useParams:()=>({countryCode:"cn"})},
     "@modules/common/components/localized-client-link": ({href,children}) => createElement("a",{href:"/cn"+href},children),
+    "@modules/common/components/click-spark": loadComponent("../src/modules/common/components/click-spark.tsx").default,
+    "@modules/common/components/spotlight-card": loadComponent("../src/modules/common/components/spotlight-card.tsx").default,
     "./status-badge": loadComponent(widgetDir+"status-badge.tsx"),
   }
   const exports = {}
@@ -235,9 +295,26 @@ test("product card exposes checkout only for an available variant", () => {
   const product = {id:"x", href:"/cn/products/x", title:"杯子", price:"¥32", reason:"轻便", variantId:"v"}
   const render = props => renderToStaticMarkup(createElement(exports.default,{product:{...product,...props}}))
   assert.match(render({}), /加入购物车/)
+  assert.match(render({}), /class="click-spark-layer"/)
   assert.match(render({}), /href="\/cn\/products\/x"/)
   assert.doesNotMatch(render({stockStatus:"缺货"}), /加入购物车/)
+  assert.doesNotMatch(render({stockStatus:"缺货"}), /class="click-spark-layer"/)
   assert.match(render({variantId:undefined}), /role="tooltip"/)
+})
+
+test("new follow-up prompts stagger in reading order and restored prompts stay still", () => {
+  const SuggestionPills = loadComponent(widgetDir + "suggestion-pills.tsx").default
+  const quickPrompts = ["比较规格", "查看库存", "配送政策"]
+  const render = animate => renderToStaticMarkup(createElement(SuggestionPills, {
+    quickPrompts,
+    animate,
+    onSelect: () => {},
+  }))
+  const fresh = render(true)
+  assert.match(fresh, /animation-delay:0ms.*比较规格.*animation-delay:50ms.*查看库存.*animation-delay:100ms.*配送政策/)
+  const restored = render(false)
+  assert.match(restored, /比较规格.*查看库存.*配送政策/)
+  assert.doesNotMatch(restored, /animate-staggered-item|animation-delay/)
 })
 
 test("assistant highlights specs and links verified product names only", () => {

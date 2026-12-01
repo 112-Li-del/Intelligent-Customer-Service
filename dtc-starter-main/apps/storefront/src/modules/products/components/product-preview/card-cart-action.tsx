@@ -2,6 +2,7 @@
 
 import { addToCart } from "@lib/data/cart"
 import { notifyCartUpdated } from "@lib/util/cart-events"
+import ClickSpark from "@modules/common/components/click-spark"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
 import { ShoppingCart } from "@medusajs/icons"
 import { useParams } from "next/navigation"
@@ -42,15 +43,17 @@ export default function CardCartAction({
   }
 
   return (
-    <button
-      type="button"
-      disabled={status === "adding"}
-      onClick={handleAdd}
-      aria-live="polite"
-      className={`${actionClass} disabled:opacity-70`}
-    >
-      <ShoppingCart aria-hidden="true" className="h-4 w-4 shrink-0" />
-      {status === "adding" ? "正在添加" : status === "added" ? "已加入 · 再加一件" : status === "error" ? "添加失败 · 重试" : label}
-    </button>
+    <ClickSpark>
+      <button
+        type="button"
+        disabled={status === "adding"}
+        onClick={handleAdd}
+        aria-live="polite"
+        className={`${actionClass} disabled:opacity-70`}
+      >
+        <ShoppingCart aria-hidden="true" className="h-4 w-4 shrink-0" />
+        {status === "adding" ? "正在添加" : status === "added" ? "已加入 · 再加一件" : status === "error" ? "添加失败 · 重试" : label}
+      </button>
+    </ClickSpark>
   )
 }

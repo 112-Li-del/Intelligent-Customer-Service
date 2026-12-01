@@ -4,6 +4,8 @@ import Image from "next/image"
 import { BRAND_NAME, BRAND_WORDMARK, STORE_NAME } from "@lib/util/brand"
 import AiChatTrigger from "@modules/ai-chat/components/ai-chat-trigger"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
+import ShinyText from "@modules/common/components/shiny-text"
+import StarBorder from "@modules/common/components/star-border"
 import CartButton from "@modules/layout/components/cart-button"
 import StoreSearch from "@modules/layout/components/search/store-search"
 import SideMenu from "@modules/layout/components/side-menu"
@@ -32,9 +34,9 @@ const BrandLogo = () => (
     </span>
     <span className="relative flex flex-col pb-1.5">
       <span className="text-xl font-extrabold leading-none tracking-wider">{BRAND_NAME}</span>
-      <span className="mt-0.5 text-[11px] font-bold uppercase leading-none tracking-[0.2em] text-gradient-amber">
+      <ShinyText className="mt-0.5 text-[11px] font-bold uppercase leading-none tracking-[0.2em] text-brand-orange [--shine-base:#febd69] [--shine-highlight:#fff1d8]">
         {BRAND_WORDMARK}
-      </span>
+      </ShinyText>
       <svg viewBox="0 0 52 7" aria-hidden="true" className="absolute bottom-0 left-0 h-1.5 w-full">
         <path d="M2 2.5c12 5 31 5.4 47-1" fill="none" stroke="#FF9900" strokeWidth="1.7" strokeLinecap="round" />
       </svg>
@@ -116,14 +118,20 @@ export default function Nav() {
               </LocalizedClientLink>
             ))}
           </nav>
-          <AiChatTrigger
-            className="ml-2 flex shrink-0 items-center gap-1.5 rounded-full border border-brand-orange/50 bg-brand-orange/10 px-3 py-1.5 text-xs font-semibold text-brand-orange shadow-[0_0_12px_rgba(254,189,105,0.35)] transition-[color,background-color,transform,box-shadow] hover:bg-brand-orange hover:shadow-[0_0_18px_rgba(254,189,105,0.55)] motion-safe:hover:scale-[1.03] hover:text-brand-navy"
-            aria-label="打开 AI 智能导购"
+          <StarBorder
+            speed="6s"
+            intensity={0.6}
+            className="relative ml-2 shrink-0 rounded-full"
           >
-            <Sparkles className="h-4 w-4" />
-            <span className="hidden xsmall:inline">AI 智能导购</span>
-            <span className="xsmall:hidden">AI</span>
-          </AiChatTrigger>
+            <AiChatTrigger
+              className="flex items-center gap-1.5 rounded-full border border-brand-orange/25 bg-brand-orange/10 px-3 py-1.5 text-xs font-semibold text-brand-orange transition-colors hover:bg-brand-orange hover:text-brand-navy"
+              aria-label="打开 AI 智能导购"
+            >
+              <Sparkles className="h-4 w-4" />
+              <span className="hidden xsmall:inline">AI 智能导购</span>
+              <span className="xsmall:hidden">AI</span>
+            </AiChatTrigger>
+          </StarBorder>
         </div>
       </div>
     </div>

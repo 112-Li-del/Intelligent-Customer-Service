@@ -3,6 +3,7 @@
 import { openAiChat } from "@lib/util/ai-chat-events"
 import { getRelatedSearches } from "@lib/util/search-synonyms"
 import { ArrowUpRightMini, MagnifyingGlass, Sparkles, Trash, XMark } from "@medusajs/icons"
+import AnimatedList from "@modules/common/components/animated-list"
 import Image from "next/image"
 import Link from "next/link"
 import { useParams, usePathname, useRouter, useSearchParams } from "next/navigation"
@@ -315,21 +316,23 @@ const StoreSearchForm = ({ initialQuery = "", category }: { initialQuery?: strin
               </section>
               <section inert={isUpdating} className="border-t border-gray-100 px-2 py-2" aria-label="匹配商品直达">
                 <h2 className="px-2 pb-1 text-xs font-semibold text-gray-500">匹配商品直达</h2>
-                {products.map((product) => (
-                  <Link key={product.id} data-search-candidate href={`/${countryCode}/products/${encodeURIComponent(product.handle)}`} onClick={() => {
-                    remember(isComposing ? product.title : keyword)
-                    setIsOpen(false)
-                  }} className={`flex items-center gap-3 px-2 py-2 ${candidateClass}`}>
-                    <div className="relative h-12 w-12 shrink-0 overflow-hidden rounded-md bg-[#F7F8F8]">
-                      {product.image && <Image src={product.image} alt="" fill sizes="48px" className="object-contain" />}
-                    </div>
-                    <div className="min-w-0 flex-1">
-                      <p className="truncate font-medium"><Highlight text={product.title} query={displayedKeyword} /></p>
-                      {product.inStock && <p className="mt-0.5 text-xs text-[#007600]">现货速发</p>}
-                    </div>
-                    {product.price && <span className="shrink-0 whitespace-nowrap font-bold text-[#B12704]">{product.price}</span>}
-                  </Link>
-                ))}
+                <AnimatedList staggerDelay={35}>
+                  {products.map((product) => (
+                    <Link key={product.id} data-search-candidate href={`/${countryCode}/products/${encodeURIComponent(product.handle)}`} onClick={() => {
+                      remember(isComposing ? product.title : keyword)
+                      setIsOpen(false)
+                    }} className={`flex items-center gap-3 px-2 py-2 ${candidateClass}`}>
+                      <div className="relative h-12 w-12 shrink-0 overflow-hidden rounded-md bg-[#F7F8F8]">
+                        {product.image && <Image src={product.image} alt="" fill sizes="48px" className="object-contain" />}
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate font-medium"><Highlight text={product.title} query={displayedKeyword} /></p>
+                        {product.inStock && <p className="mt-0.5 text-xs text-[#007600]">现货速发</p>}
+                      </div>
+                      {product.price && <span className="shrink-0 whitespace-nowrap font-bold text-[#B12704]">{product.price}</span>}
+                    </Link>
+                  ))}
+                </AnimatedList>
               </section>
             </>
           )}

@@ -7,6 +7,7 @@ import AssistantMessage from "./assistant-message"
 
 export default function MessageList({
   messages,
+  restoredThrough,
   storageKey,
   prompts,
   onSelect,
@@ -17,6 +18,7 @@ export default function MessageList({
   prompts: string[]
   onSelect: (text: string) => void
   messages: AiMessage[]
+  restoredThrough: number
   isLoading: boolean
   messageListRef: RefObject<HTMLDivElement | null>
 }) {
@@ -34,7 +36,8 @@ export default function MessageList({
           <div
             key={message.id}
             className={clx(
-              "motion-safe:animate-slide-up min-w-0 whitespace-pre-line break-words rounded-2xl px-4 py-3 text-sm leading-6 shadow-sm",
+              "min-w-0 whitespace-pre-line break-words rounded-2xl px-4 py-3 text-sm leading-6 shadow-sm",
+              message.id > restoredThrough && "motion-safe:animate-slide-up",
               message.products?.length ? "w-full" : "max-w-[86%]",
               message.role === "assistant"
                 ? "self-start rounded-tl-sm border border-gray-100 bg-white text-brand-ink"
@@ -43,12 +46,17 @@ export default function MessageList({
           >
             {message.role === "assistant" ? (
               <>
-                <AssistantMessage storageKey={storageKey} message={message} />
+                <AssistantMessage
+                  storageKey={storageKey}
+                  message={message}
+                  animate={message.id > restoredThrough}
+                />
                 {message === messages[messages.length - 1] &&
                   prompts.length > 0 && (
                     <SuggestionPills
                       quickPrompts={prompts}
                       onSelect={onSelect}
+                      animate={message.id > restoredThrough}
                     />
                   )}
               </>

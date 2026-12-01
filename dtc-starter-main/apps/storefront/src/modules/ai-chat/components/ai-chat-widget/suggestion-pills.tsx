@@ -1,12 +1,20 @@
+import AnimatedList from "@modules/common/components/animated-list"
+
 export default function SuggestionPills({
   quickPrompts,
   onSelect,
+  animate,
 }: {
   quickPrompts: string[]
   onSelect: (prompt: string) => void
+  animate: boolean
 }) {
   return (
-    <div className="flex shrink-0 flex-wrap gap-2 border-t border-gray-100 mt-3 pt-2">
+    <AnimatedList
+      animate={animate}
+      className="flex shrink-0 flex-wrap gap-2 border-t border-gray-100 mt-3 pt-2"
+      itemClassName="max-w-full"
+    >
       {quickPrompts.map((prompt) => (
         <button
           key={prompt}
@@ -17,6 +25,6 @@ export default function SuggestionPills({
           {prompt}
         </button>
       ))}
-    </div>
+    </AnimatedList>
   )
 }

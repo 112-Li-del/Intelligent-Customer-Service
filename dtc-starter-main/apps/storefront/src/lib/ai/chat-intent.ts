@@ -119,5 +119,5 @@ export function resolveChatIntent(query: string, pageHandle: string | undefined,
     : !pageReference && recent?.handles.length ? recent.handles
     : pageHandle ? [pageHandle] : []
   const scene = scenes.find(([pattern]) => pattern.test(query))?.[1]
-  return { clarification: message, handles, policy, price, stock, detail, recommendation, graphNode: related ? handles[0] ?? scene : handles.length ? undefined : scene }
+  return { clarification: message, handles, policy, price, stock, detail, recommendation, scene, graphNode: related ? handles[0] ?? scene : scene }
 }

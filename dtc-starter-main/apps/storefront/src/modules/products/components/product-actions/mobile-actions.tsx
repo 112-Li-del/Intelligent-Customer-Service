@@ -1,5 +1,6 @@
 import { Dialog, Transition } from "@headlessui/react"
 import { Button, clx } from "@modules/common/components/ui"
+import ClickSpark from "@modules/common/components/click-spark"
 import React, { Fragment, useMemo } from "react"
 
 import useToggleState from "@lib/hooks/use-toggle-state"
@@ -121,16 +122,18 @@ const MobileActions: React.FC<MobileActionsProps> = ({
                   </div>
                 </Button>
               )}
-              <Button
-                type="button"
-                onClick={handleAddToCart}
-                disabled={!inStock || !variant}
-                className="w-full !rounded-full !border !border-[#F2C200] !bg-brand-yellow !text-sm !font-semibold !text-brand-ink hover:!bg-brand-yellow-hover"
-                isLoading={isAdding}
-                data-testid="mobile-cart-button"
-              >
-                {!variant ? "请选择规格" : !inStock ? "缺货" : "加入购物车"}
-              </Button>
+              <ClickSpark>
+                <Button
+                  type="button"
+                  onClick={handleAddToCart}
+                  disabled={!inStock || !variant}
+                  className="w-full !rounded-full !border !border-[#F2C200] !bg-brand-yellow !text-sm !font-semibold !text-brand-ink hover:!bg-brand-yellow-hover"
+                  isLoading={isAdding}
+                  data-testid="mobile-cart-button"
+                >
+                  {!variant ? "请选择规格" : !inStock ? "缺货" : "加入购物车"}
+                </Button>
+              </ClickSpark>
             </div>
           </div>
         </Transition>

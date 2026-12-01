@@ -1,17 +1,22 @@
 import type { AiProductRecommendation } from "../../types"
+import AnimatedList from "@modules/common/components/animated-list"
 import ProductCard from "./product-card"
 
 export default function ProductCarousel({
   products,
+  animate,
 }: {
   products?: AiProductRecommendation[]
+  animate: boolean
 }) {
   if (!products?.length) return null
   return (
-    <div
+    <AnimatedList
       role="region"
       aria-label="推荐商品"
       tabIndex={0}
+      animate={animate}
+      itemClassName="min-w-0 snap-start"
       onKeyDown={(event) => {
         if (
           event.target !== event.currentTarget ||
@@ -32,9 +37,9 @@ export default function ProductCarousel({
       }}
       className="mt-3 grid auto-cols-[min(85%,14rem)] grid-flow-col snap-x snap-mandatory gap-2 overflow-x-auto pb-2 small:grid-flow-row small:grid-cols-2"
     >
-      {products.map((product) => (
-        <ProductCard key={product.id} product={product} />
+      {products.map((product, index) => (
+        <ProductCard key={product.id} product={product} primary={index === 0} />
       ))}
-    </div>
+    </AnimatedList>
   )
 }

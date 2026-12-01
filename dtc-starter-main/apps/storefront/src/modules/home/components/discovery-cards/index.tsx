@@ -2,6 +2,10 @@ import { HttpTypes } from "@medusajs/types"
 import { ArrowRight, Check, Sparkles } from "@medusajs/icons"
 import AiChatTrigger from "@modules/ai-chat/components/ai-chat-trigger"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
+import GlareHover from "@modules/common/components/glare-hover"
+import DecryptedText from "@modules/common/components/decrypted-text"
+import SpotlightCard from "@modules/common/components/spotlight-card"
+import StarBorder from "@modules/common/components/star-border"
 import PlaceholderImage from "@modules/common/icons/placeholder-image"
 import Image from "next/image"
 
@@ -109,7 +113,7 @@ const DiscoveryCards = ({ products, newestProducts, collections }: DiscoveryCard
           <p className="mt-1 text-xs leading-5 text-gray-500">
             先看需求，再看价格，买得清楚也买得合适
           </p>
-          <div className="relative mt-5 flex-1 overflow-hidden rounded-lg bg-gradient-to-br from-[#FFF8EC] to-[#FDDFA0] p-5">
+          <GlareHover className="mt-5 flex-1 rounded-lg bg-gradient-to-br from-[#FFF8EC] to-[#FDDFA0] p-5">
             <div className="absolute -bottom-10 -right-8 h-36 w-36 rounded-full border-[22px] border-brand-orange/25" />
             <p className="relative text-xs font-semibold uppercase tracking-[0.18em] text-gradient-amber [--amber-start:#8a5214] [--amber-end:#9b5900]">
               SMART CHOICES
@@ -123,11 +127,11 @@ const DiscoveryCards = ({ products, newestProducts, collections }: DiscoveryCard
               <Check className="h-4 w-4" />
               价格与库存信息清晰可见
             </div>
-          </div>
+          </GlareHover>
           <CardLink href="/store">按需求挑选好物</CardLink>
         </article>
 
-        <article className="discovery-card relative overflow-hidden bg-gradient-to-br from-[#0D1B2A] via-brand-navy to-brand-navy-light text-white">
+        <SpotlightCard className="discovery-card overflow-hidden bg-gradient-to-br from-[#0D1B2A] via-brand-navy to-brand-navy-light text-white [--spotlight-color:rgba(254,189,105,0.2)]">
           <div aria-hidden="true" className="discovery-corners pointer-events-none absolute inset-2 opacity-30" />
           <div className="absolute -right-12 -top-12 h-40 w-40 rounded-full bg-brand-orange/10 blur-2xl" />
           <div className="relative flex items-start justify-between">
@@ -135,7 +139,7 @@ const DiscoveryCards = ({ products, newestProducts, collections }: DiscoveryCard
               <Sparkles className="sparkle-shine h-6 w-6" />
             </span>
             <span className="rounded-full border border-white/15 px-2.5 py-1 text-[10px] tracking-wider text-brand-orange">
-              AI SELECT
+              <DecryptedText text="AI SELECT" />
             </span>
           </div>
           <h2 className="relative mt-5 text-xl font-bold">来财 AI 选品助手</h2>
@@ -156,14 +160,16 @@ const DiscoveryCards = ({ products, newestProducts, collections }: DiscoveryCard
               解答尺码与服务问题
             </li>
           </ul>
-          <AiChatTrigger
-            query="你好，请帮我挑选商品。先通过几个问题了解我的使用场景、预算和偏好。"
-            className="relative mt-auto flex w-full items-center justify-center gap-2 rounded-full bg-brand-orange py-3 text-sm font-bold text-brand-navy shadow-[0_0_20px_rgba(254,189,105,0.35)] hover:bg-brand-orange-hover"
-          >
-            开始专属导购
-            <ArrowRight className="h-4 w-4" />
-          </AiChatTrigger>
-        </article>
+          <StarBorder className="relative mt-auto block rounded-full" color="#fff1d8">
+            <AiChatTrigger
+              query="你好，请帮我挑选商品。先通过几个问题了解我的使用场景、预算和偏好。"
+              className="flex w-full items-center justify-center gap-2 rounded-full bg-brand-orange py-3 text-sm font-bold text-brand-navy shadow-[0_0_20px_rgba(254,189,105,0.35)] hover:bg-brand-orange-hover"
+            >
+              开始专属导购
+              <ArrowRight className="h-4 w-4" />
+            </AiChatTrigger>
+          </StarBorder>
+        </SpotlightCard>
       </div>
     </section>
   )

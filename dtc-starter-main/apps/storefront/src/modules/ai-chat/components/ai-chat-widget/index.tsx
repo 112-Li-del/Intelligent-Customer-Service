@@ -50,6 +50,7 @@ const AiChatConversation = ({
 }) => {
   const [isOpen, setIsOpen] = useState(false)
   const [messages, setMessages] = useState<AiMessage[]>(initialMessages)
+  const [restoredThrough, setRestoredThrough] = useState(0)
   const [input, setInput] = useState("")
   const [isLive, setIsLive] = useState(false)
   const [isLoading, setIsLoading] = useState(false)
@@ -88,10 +89,12 @@ const AiChatConversation = ({
     modelHistory.current = saved.history
     if (saved.messages.length) {
       setMessages([...initialMessages, ...saved.messages])
-      nextMessageId.current = saved.messages.reduce(
-        (max, message) => Math.max(max, message.id + 1),
-        1
+      const latestSavedId = saved.messages.reduce(
+        (max, message) => Math.max(max, message.id),
+        0
       )
+      setRestoredThrough(latestSavedId)
+      nextMessageId.current = latestSavedId + 1
     }
   }, [scope])
 
@@ -330,6 +333,7 @@ const AiChatConversation = ({
             prompts={prompts}
             onSelect={submit}
             messages={messages}
+            restoredThrough={restoredThrough}
             isLoading={isLoading}
             messageListRef={messageListRef}
           />

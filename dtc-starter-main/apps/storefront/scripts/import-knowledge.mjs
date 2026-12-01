@@ -230,7 +230,7 @@ async function importEmbeddings(client, provider) {
 }
 
 async function main() {
-  const databaseUrl = process.env.DATABASE_URL
+  const databaseUrl = process.env.AI_KNOWLEDGE_DATABASE_URL?.trim() || process.env.DATABASE_URL
   if (!databaseUrl || !["localhost", "127.0.0.1", "[::1]"].includes(new URL(databaseUrl).hostname)) {
     throw new Error("A local PostgreSQL DATABASE_URL is required")
   }

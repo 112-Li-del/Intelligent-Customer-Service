@@ -3,6 +3,8 @@ import { listProducts } from "@lib/data/products"
 import { notifyCartUpdated } from "@lib/util/cart-events"
 import { isVariantInStock } from "@lib/util/inventory"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
+import ClickSpark from "@modules/common/components/click-spark"
+import SpotlightCard from "@modules/common/components/spotlight-card"
 import Image from "next/image"
 import { useParams } from "next/navigation"
 import { useEffect, useId, useRef, useState } from "react"
@@ -45,8 +47,10 @@ function Thumbnail({ src, title }: { src: string | null; title: string }) {
 
 export default function ProductCard({
   product,
+  primary,
 }: {
   product: AiProductRecommendation
+  primary?: boolean
 }) {
   const { countryCode } = useParams<{ countryCode: string }>()
   const { variantId, handle, stockStatus } = product
@@ -105,8 +109,9 @@ export default function ProductCard({
   }
 
   const unavailable = soldOut || (!selected && !resolving)
+  const Card = primary ? SpotlightCard : "article"
   return (
-    <article className="flex min-w-0 snap-start flex-col overflow-hidden rounded-xl border border-stone-200 bg-white text-brand-navy shadow-sm">
+    <Card className="chat-primary-glow flex h-full min-w-0 flex-col overflow-hidden rounded-xl border border-stone-200 bg-white text-brand-navy shadow-sm">
       <Thumbnail
         key={product.thumbnail}
         src={product.thumbnail}
@@ -150,24 +155,26 @@ export default function ProductCard({
               {soldOut ? "商品暂时缺货" : "暂无可确认的规格，请在详情页选择。"}
             </span>
           ) : (
-            <button
-              type="button"
-              disabled={!selected || state === "adding" || state === "added"}
-              onClick={add}
-              className="rounded-md bg-brand-yellow px-2 py-2 text-brand-navy hover:brightness-95 disabled:opacity-75"
-            >
-              {resolving ? (
-                "查询规格…"
-              ) : state === "adding" ? (
-                "正在加入…"
-              ) : state === "added" ? (
-                <span className="inline-block motion-safe:animate-pulse">
-                  ✓ 已加入
-                </span>
-              ) : (
-                "加入购物车"
-              )}
-            </button>
+            <ClickSpark>
+              <button
+                type="button"
+                disabled={!selected || state === "adding" || state === "added"}
+                onClick={add}
+                className="w-full rounded-md bg-brand-yellow px-2 py-2 text-brand-navy hover:brightness-95 disabled:opacity-75"
+              >
+                {resolving ? (
+                  "查询规格…"
+                ) : state === "adding" ? (
+                  "正在加入…"
+                ) : state === "added" ? (
+                  <span className="inline-block motion-safe:animate-pulse">
+                    ✓ 已加入
+                  </span>
+                ) : (
+                  "加入购物车"
+                )}
+              </button>
+            </ClickSpark>
           )}
           <span
             role="status"
@@ -181,6 +188,6 @@ export default function ProductCard({
           </span>
         </div>
       </div>
-    </article>
+    </Card>
   )
 }

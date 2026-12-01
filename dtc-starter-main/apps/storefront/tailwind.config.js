@@ -97,6 +97,18 @@ module.exports = {
         ],
       },
       keyframes: {
+        "star-orbit": {
+          to: { "--star-angle": "1turn" },
+        },
+        "text-sheen": {
+          "0%, 15%": { backgroundPosition: "100% 50%" },
+          "60%, 100%": { backgroundPosition: "0% 50%" },
+        },
+        "staggered-item": {
+          "0%": { opacity: "0", transform: "translateY(6px)" },
+          "75%": { opacity: "1", transform: "translateY(-1px)" },
+          "100%": { opacity: "1", transform: "translateY(0)" },
+        },
         "soft-pulse": {
           "0%, 100%": { opacity: "1", transform: "scale(1)" },
           "50%": { opacity: "0.55", transform: "scale(1.35)" },
@@ -176,6 +188,9 @@ module.exports = {
         },
       },
       animation: {
+        "star-orbit": "star-orbit var(--star-speed, 5s) linear infinite",
+        "text-sheen": "text-sheen 5s ease-in-out infinite",
+        "staggered-item": "staggered-item 260ms cubic-bezier(0.2, 0.65, 0.35, 1) both",
         "soft-pulse": "soft-pulse 2.4s ease-in-out infinite",
         "slide-up": "slide-up 240ms ease-out both",
         ring: "ring 2.2s cubic-bezier(0.5, 0, 0.5, 1) infinite",

@@ -1,11 +1,13 @@
 import { HttpTypes } from "@medusajs/types"
 import { ArrowRight, Sparkles } from "@medusajs/icons"
+import FadeContent from "@modules/common/components/fade-content"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
 import ProductPreview from "@modules/products/components/product-preview"
+import type { ReactNode } from "react"
 
 type ProductRailProps = {
   id: string
-  title: string
+  title: ReactNode
   description: string
   products: HttpTypes.StoreProduct[]
   region: HttpTypes.StoreRegion
@@ -29,7 +31,7 @@ export default function ProductRail({
   }
 
   return (
-    <section
+    <FadeContent
       id={id}
       className="content-container scroll-mt-32"
       aria-labelledby={`${id}-title`}
@@ -72,6 +74,6 @@ export default function ProductRail({
           </ul>
         </div>
       </div>
-    </section>
+    </FadeContent>
   )
 }
