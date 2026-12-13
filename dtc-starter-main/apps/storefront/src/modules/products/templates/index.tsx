@@ -4,7 +4,6 @@ import { getPreviewProductDetails } from "@lib/util/preview-product-details"
 import { HttpTypes } from "@medusajs/types"
 import { ChevronRight } from "@medusajs/icons"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
-import ImageGallery from "@modules/products/components/image-gallery"
 import VariantImageGallery from "@modules/products/components/image-gallery/variant-image-gallery"
 import PeekRating from "@modules/products/components/peek-rating"
 import ProductActions from "@modules/products/components/product-actions"
@@ -73,9 +72,7 @@ const ProductTemplate: React.FC<ProductTemplateProps> = ({
         data-testid="product-container"
       >
         <div className="min-w-0 medium:sticky medium:top-32 medium:self-start">
-          <Suspense fallback={<ImageGallery images={product.images ?? []} thumbnail={product.thumbnail} title={product.title} />}>
-            <VariantImageGallery product={product} />
-          </Suspense>
+          <VariantImageGallery product={product} />
         </div>
 
         <div className="min-w-0">

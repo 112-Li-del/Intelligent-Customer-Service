@@ -48,6 +48,13 @@ test("catalog families, ambiguity, clarification and unknown suffixes", () => {
   assert.deepEqual(intent("红色现货", ["View", "PuraX多少钱"]).handles, ["view"])
   assert.match(intent("Mate 90 Pro Max Ultra 报价").clarification, /暂未找到/)
 })
+test("exact phone model wins over a longer catalog sibling", () => {
+  const phones = [
+    { handle: "mate-90", title: "HUAWEI Mate 90" },
+    { handle: "mate-90-pro-max", title: "HUAWEI Mate 90 Pro Max" },
+  ]
+  assert.deepEqual(resolveChatIntent("Mate 90 晶格粉价格", undefined, [], phones).handles, ["mate-90"])
+})
 test("terse follow-ups use the latest named product before the current page", () => {
   for (const q of ["典藏版价格", "512G到手价", "红色现货", "电池容量"]) {
     assert.deepEqual(intent(q, [mate.title], view.handle).handles, ["mate"])

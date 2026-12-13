@@ -169,6 +169,7 @@ export async function loadCatalogNames(region: string) {
   while (page !== null) {
     const { response, nextPage } = await listProducts({
       countryCode: region,
+      fresh: true,
       pageParam: page,
       queryParams: { fields: "handle,title", limit: 100, order: "id", sales_channel_id: process.env.MEDUSA_SALES_CHANNEL_ID ? [process.env.MEDUSA_SALES_CHANNEL_ID] : undefined },
     })

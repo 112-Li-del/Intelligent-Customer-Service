@@ -1,4 +1,5 @@
 import { HttpTypes } from "@medusajs/types"
+import { getLineItemThumbnail } from "@lib/util/line-item-thumbnail"
 import { Table, Text } from "@modules/common/components/ui"
 
 import LineItemOptions from "@modules/common/components/line-item-options"
@@ -16,7 +17,10 @@ const Item = ({ item, currencyCode }: ItemProps) => {
     <Table.Row className="w-full" data-testid="product-row">
       <Table.Cell className="!pl-0 p-4 w-24">
         <div className="flex w-16">
-          <Thumbnail thumbnail={item.thumbnail} size="square" />
+          <Thumbnail
+            thumbnail={getLineItemThumbnail(item) || item.thumbnail}
+            size="square"
+          />
         </div>
       </Table.Cell>
 
