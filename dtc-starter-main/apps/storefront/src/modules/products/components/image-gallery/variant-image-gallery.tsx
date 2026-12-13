@@ -1,12 +1,21 @@
 "use client"
 
 import { HttpTypes } from "@medusajs/types"
+import {
+  getPreferredDefaultColor,
+  getVariantColor,
+} from "@lib/util/default-variant"
 import { useSearchParams } from "next/navigation"
-import { useMemo } from "react"
+import { Suspense, useMemo } from "react"
 import ImageGallery from "."
 
 type PhotoSet = { main: string; details: string[] }
 type ProductPhotoConfig = Record<string, PhotoSet>
+
+const detailImages = (color: string, indexes: number[]) =>
+  indexes.map(
+    (index) => `${color}-detail-${String(index).padStart(2, "0")}.png`
+  )
 
 const PHOTO_CONFIG: Record<string, ProductPhotoConfig> = {
   "huawei-changxiang-100-pro": {
@@ -26,6 +35,12 @@ const PHOTO_CONFIG: Record<string, ProductPhotoConfig> = {
     "玫瑰金": { main: "golden", details: ["golden-angle1", "golden-angle2", "golden-angle3", "golden-angle4"] },
     "翡冷翠": { main: "green", details: ["green-angle1", "green-angle2", "green-angle3", "green-angle4"] },
     "晶钻白": { main: "white", details: ["white-angle1", "white-angle2", "white-angle3", "white-angle4"] },
+  },
+  "huawei-mate-90": {
+    "晶格粉": { main: "crystal-pink", details: detailImages("crystal-pink", [2, 7, 9, 10]) },
+    "晶格绿": { main: "crystal-green", details: detailImages("crystal-green", [2, 7, 9, 10]) },
+    "零度白": { main: "zero-white", details: detailImages("zero-white", [2, 7, 9, 10]) },
+    "曜石黑": { main: "obsidian-black", details: detailImages("obsidian-black", [3, 4, 6, 7]) },
   },
   "huawei-nova-16-se": {
     "星空黑": { main: "black", details: ["black-angle1", "black-angle2", "black-angle3", "black-angle4"] },
@@ -80,10 +95,9 @@ function getImagesForVariant(
   const variant = product.variants?.find((item) => item.id === selectedVariantId)
   const mappings = product.handle ? PHOTO_CONFIG[product.handle] : undefined
   if (mappings) {
-    const colorOption = product.options?.find((option) => option.title === "颜色")
-    const chosen = variant?.options?.find(
-      (option) => option.option_id === colorOption?.id
-    )?.value
+    const chosen =
+      getVariantColor(product, variant) ??
+      (!selectedVariantId ? getPreferredDefaultColor(product.handle) : undefined)
     const photos = chosen ? mappings[chosen] : undefined
     if (photos) {
       const names = [
@@ -92,7 +106,9 @@ function getImagesForVariant(
       ]
       return names.map(({ name, main }) => ({
         id: `${product.handle}-${chosen}-${name}`,
-        url: `${main ? MAIN_FOLDER : GALLERY_FOLDER}/${product.handle}-${main ? `${name}-main` : name}.webp`,
+        url: main
+          ? `${MAIN_FOLDER}/${product.handle}-${name}-main.webp`
+          : `${GALLERY_FOLDER}/${product.handle}-${name}${name.includes(".") ? "" : ".webp"}`,
       })) as HttpTypes.StoreProductImage[]
     }
   }
@@ -122,13 +138,18 @@ function getImagesForVariant(
   return filtered.length ? filtered : original
 }
 
-export default function VariantImageGallery({ product }: { product: HttpTypes.StoreProduct }) {
+function GalleryWithSelectedVariant({
+  product,
+}: {
+  product: HttpTypes.StoreProduct
+}) {
   const searchParams = useSearchParams()
   const variantId = searchParams.get("v_id") ?? undefined
   const images = useMemo(
     () => getImagesForVariant(product, variantId),
     [product, variantId]
   )
+
   return (
     <ImageGallery
       key={variantId ?? "default"}
@@ -136,5 +157,30 @@ export default function VariantImageGallery({ product }: { product: HttpTypes.St
       thumbnail={product.thumbnail}
       title={product.title}
     />
+  )
+}
+
+export default function VariantImageGallery({
+  product,
+}: {
+  product: HttpTypes.StoreProduct
+}) {
+  const defaultImages = useMemo(
+    () => getImagesForVariant(product),
+    [product]
+  )
+
+  return (
+    <Suspense
+      fallback={
+        <ImageGallery
+          images={defaultImages}
+          thumbnail={product.thumbnail}
+          title={product.title}
+        />
+      }
+    >
+      <GalleryWithSelectedVariant product={product} />
+    </Suspense>
   )
 }

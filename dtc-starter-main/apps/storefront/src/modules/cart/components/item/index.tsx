@@ -3,6 +3,7 @@
 import { Table, Text, clx } from "@modules/common/components/ui"
 import { deleteLineItem, updateLineItem } from "@lib/data/cart"
 import { notifyCartUpdated } from "@lib/util/cart-events"
+import { getLineItemThumbnail } from "@lib/util/line-item-thumbnail"
 import { Trash } from "@medusajs/icons"
 import { HttpTypes } from "@medusajs/types"
 import CartQuantityStepper from "@modules/cart/components/cart-quantity-stepper"
@@ -62,7 +63,7 @@ const Item = ({ item, type = "full", currencyCode, maxQuantity = 10 }: ItemProps
           })}
         >
           <Thumbnail
-            thumbnail={item.thumbnail}
+            thumbnail={getLineItemThumbnail(item) || item.thumbnail}
             images={item.variant?.product?.images}
             size="square"
           />

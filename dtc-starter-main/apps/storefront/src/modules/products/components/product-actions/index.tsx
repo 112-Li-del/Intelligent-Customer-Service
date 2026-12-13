@@ -6,6 +6,7 @@ import { openAiChat, registerAiChatProduct } from "@lib/util/ai-chat-events"
 import { getPreviewProductDetails } from "@lib/util/preview-product-details"
 import { notifyCartUpdated } from "@lib/util/cart-events"
 import { getProductPrice } from "@lib/util/get-product-price"
+import { getDefaultVariant } from "@lib/util/default-variant"
 import { isVariantInStock } from "@lib/util/inventory"
 import { HttpTypes } from "@medusajs/types"
 import {
@@ -38,9 +39,6 @@ const optionsAsKeymap = (
     return acc
   }, {})
 }
-
-const getDefaultVariant = (product: HttpTypes.StoreProduct) =>
-  product.variants?.find(isVariantInStock) ?? product.variants?.[0]
 
 export default function ProductActions({
   product,
